@@ -43,22 +43,28 @@ Deno.serve(async (request: Request) => {
       return json({ error: "Not authorized" }, 403);
     }
 
-    const body = await request.json() as { email?: unknown; displayName?: unknown };
+    const body = await request.json() as { email?: unknown; password?: unknown; displayName?: unknown };
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const password = typeof body.password === "string" ? body.password : "";
     const displayName = typeof body.displayName === "string" ? body.displayName.trim().slice(0, 80) : "";
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: "Invalid email" }, 400);
+    if (password.length < 6 || password.length > 72) return json({ error: "Weak password" }, 400);
 
-    const { data: inviteData, error: inviteError } = await adminClient.auth.admin.inviteUserByEmail(email, {
-      data: { display_name: displayName },
-      redirectTo: `${Deno.env.get("SITE_URL") ?? "https://arabic-digital-media-op18.bolt.host"}/login`,
+    // Accounts are created server-side and pre-confirmed, so the editor can
+    // sign in immediately — no invitation or verification email is sent.
+    const { data: userData, error: createError } = await adminClient.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: { display_name: displayName },
     });
-    if (inviteError || !inviteData.user) {
-      console.error("editor invite failed", inviteError);
-      return json({ error: "Unable to send invitation" }, 400);
+    if (createError || !userData.user) {
+      console.error("editor account creation failed", createError);
+      return json({ error: "Unable to create editor" }, 400);
     }
 
     const { error: upsertError } = await adminClient.from("profiles").upsert({
-      id: inviteData.user.id,
+      id: userData.user.id,
       email,
       display_name: displayName,
       role: "editor",
@@ -72,7 +78,7 @@ Deno.serve(async (request: Request) => {
 
     return json({ ok: true });
   } catch (error) {
-    console.error("invite-editor failed", error);
-    return json({ error: "Unable to send invitation" }, 500);
+    console.error("editor creation failed", error);
+    return json({ error: "Unable to create editor" }, 500);
   }
 });

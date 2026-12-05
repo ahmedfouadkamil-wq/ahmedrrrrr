@@ -43,9 +43,9 @@ export function AdminPage({ session, profile, onSignOut, onNavigate }: AdminPage
   const [authors, setAuthors] = useState<Author[]>([]);
   const [subscribers, setSubscribers] = useState<NewsletterSubscriber[]>([]);
   const [profiles, setProfiles] = useState<Profile[]>([]);
-  const [settings, setSettings] = useState<SiteSettings | null>(null);
+  const [, setSettings] = useState<SiteSettings | null>(null);
   const [settingsForm, setSettingsForm] = useState({ instagram_url: '', facebook_url: '', contact_email: '' });
-  const [inviteForm, setInviteForm] = useState({ email: '', displayName: '' });
+  const [inviteForm, setInviteForm] = useState({ email: '', displayName: '', password: '' });
   const [form, setForm] = useState<ArticleInput>(emptyArticle());
   const [formApproval, setFormApproval] = useState<ApprovalStatus>('draft');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -251,11 +251,15 @@ export function AdminPage({ session, profile, onSignOut, onNavigate }: AdminPage
     }
   };
 
-  const inviteEditor = async (event: FormEvent<HTMLFormElement>) => {
+  const createEditor = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const email = inviteForm.email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setError('أدخل بريدًا إلكترونيًا صحيحًا.');
+      return;
+    }
+    if (inviteForm.password.length < 6) {
+      setError('كلمة المرور يجب أن تكون ٦ أحرف على الأقل.');
       return;
     }
     setInviting(true);
@@ -264,18 +268,44 @@ export function AdminPage({ session, profile, onSignOut, onNavigate }: AdminPage
       const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/invite-editor`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, displayName: inviteForm.displayName.trim() }),
+        body: JSON.stringify({ email, password: inviteForm.password, displayName: inviteForm.displayName.trim() }),
       });
       if (!response.ok) {
-        console.error('invite editor failed', await response.text());
-        setError('تعذر إرسال الدعوة. قد يكون البريد مستخدمًا من قبل.');
+        console.error('editor creation failed', await response.text());
+        setError('تعذر إنشاء الحساب. قد يكون البريد مستخدمًا من قبل.');
       } else {
-        setNotice(`أُرسلت دعوة المحرر إلى ${email}.`);
-        setInviteForm({ email: '', displayName: '' });
+        setNotice(`تم إنشاء حساب المحرر ${email} ويمكنه الدخول فورًا.`);
+        setInviteForm({ email: '', displayName: '', password: '' });
+        await loadAdminData();
       }
-    } catch (inviteCause) {
-      console.error('invite editor failed', inviteCause);
-      setError('تعذر إرسال الدعوة الآن. حاول مرة أخرى.');
+    } catch (createCause) {
+      console.error('editor creation failed', createCause);
+      setError('تعذر إنشاء الحساب الآن. حاول مرة أخرى.');
+    }
+    setInviting(false);
+  };
+
+  const removeEditor = async (target: Profile) => {
+    if (!window.confirm(`حذف «${target.display_name}» نهائيًا؟ سيُحذف حسابه واسمه وكل بياناته من المنصة.`)) return;
+    setInviting(true);
+    setError('');
+    try {
+      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/remove-editor`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ profileId: target.id }),
+      });
+      if (!response.ok) {
+        console.error('editor removal failed', await response.text());
+        setError('تعذر حذف الحساب. حاول مرة أخرى.');
+      } else {
+        setProfiles((current) => current.filter((row) => row.id !== target.id));
+        setNotice(`تم حذف ${target.display_name} نهائيًا من المنصة.`);
+        await loadAdminData();
+      }
+    } catch (removeCause) {
+      console.error('editor removal failed', removeCause);
+      setError('تعذر حذف الحساب الآن. حاول مرة أخرى.');
     }
     setInviting(false);
   };
@@ -370,7 +400,7 @@ export function AdminPage({ session, profile, onSignOut, onNavigate }: AdminPage
                 );
               })}</div>
             </>}
-            {isSuperAdmin && tab === 'editors' && <div className="management-panel"><div className="admin-content-heading"><div><span className="section-eyebrow">فريق غرفة التحرير</span><h2>إدارة المحررين</h2></div></div><form className="author-form invite-form" onSubmit={inviteEditor}><input type="email" required dir="ltr" value={inviteForm.email} onChange={(event) => setInviteForm({ ...inviteForm, email: event.target.value })} placeholder="email@example.com" /><input value={inviteForm.displayName} onChange={(event) => setInviteForm({ ...inviteForm, displayName: event.target.value })} placeholder="اسم المحرر" /><button className="solid-button" disabled={inviting}><UserPlus size={16} /> {inviting ? 'جارٍ الإرسال...' : 'دعوة محرر'}</button></form><p className="panel-hint">تُرسل الدعوة بالبريد، ولا يمكن لأي زائر إنشاء حساب تحرير بنفسه.</p><div className="editor-access-list">{profiles.map((row) => (
+            {isSuperAdmin && tab === 'editors' && <div className="management-panel"><div className="admin-content-heading"><div><span className="section-eyebrow">فريق غرفة التحرير</span><h2>إدارة المحررين</h2></div></div><form className="author-form invite-form" onSubmit={createEditor}><input type="email" required dir="ltr" value={inviteForm.email} onChange={(event) => setInviteForm({ ...inviteForm, email: event.target.value })} placeholder="email@example.com" /><input required value={inviteForm.displayName} onChange={(event) => setInviteForm({ ...inviteForm, displayName: event.target.value })} placeholder="اسم المحرر" /><input type="password" required minLength={6} dir="ltr" value={inviteForm.password} onChange={(event) => setInviteForm({ ...inviteForm, password: event.target.value })} placeholder="كلمة المرور (٦ أحرف على الأقل)" /><button className="solid-button" disabled={inviting}><UserPlus size={16} /> {inviting ? 'جارٍ الإنشاء...' : 'إنشاء حساب المحرر'}</button></form><p className="panel-hint">يُنشأ الحساب فورًا بكلمة المرور المحددة، دون بريد دعوة أو تأكيد، ويمكن للمحرر الدخول مباشرة بعد الإنشاء.</p><div className="editor-access-list">{profiles.map((row) => (
               <div className="editor-access-row" key={row.id}>
                 <div className="editor-access-copy">
                   <strong>{row.display_name}</strong>
@@ -380,7 +410,8 @@ export function AdminPage({ session, profile, onSignOut, onNavigate }: AdminPage
                 {row.id !== profile.id && <div className="article-row-actions">
                   <button onClick={() => void setEditorAccess(row, 'editor', 'active')} title="تعيين محررًا نشطًا"><UserPlus size={16} /></button>
                   <button onClick={() => void setEditorAccess(row, 'visitor', 'active')} title='تحويل إلى زائر'><Users size={16} /></button>
-                  <button onClick={() => void setEditorAccess(row, row.role, 'suspended')} title="تعليق الوصول" className="danger-button"><X size={16} /></button>
+                  <button onClick={() => row.role !== 'super_admin' ? void setEditorAccess(row, row.role === 'editor' ? 'editor' : 'visitor', 'suspended') : undefined} title="تعليق الوصول" disabled={row.role === 'super_admin'}><X size={16} /></button>
+                  <button onClick={() => void removeEditor(row)} title="حذف نهائي" className="danger-button"><Trash2 size={16} /></button>
                 </div>}
               </div>
             ))}</div></div>}

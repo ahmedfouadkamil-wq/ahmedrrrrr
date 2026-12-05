@@ -16,18 +16,25 @@
 
 - Strict brand colors: deep dark teal `#002B2B` (main bg), burnt orange `#C65A32` (accent), white `#FFFFFF` (text/headlines), darker teal shades for cards/secondary backgrounds.
 - **Do not modify the uploaded logo**: original orange camera-aperture + fountain-pen mark kept as-is in header/footer; standalone symbol as favicon; preserve proportions/colors — no recolor, distortion, or replacement.
-- Premium international editorial look, not generic templates; elegant Arabic typography complementing the logo; RTL layout, responsive across desktop/tablet/mobile; smooth animations, subtle transitions; strong readability and visual hierarchy.
+- Premium international editorial look, not generic templates; elegant Arabic typography; RTL layout, responsive across desktop/tablet/mobile; smooth subtle animations; strong readability and visual hierarchy.
 
 ## Decisions, constraints & rationale
 
 - Vite + React (JSX, Tailwind, lucide-react, `@/` alias per `.bolt/prompt`); avoid extra UI/icon packages unless necessary.
 - Admin fully auth-protected; content changes persisted via database + image storage, not frontend state.
-- Features: working search, category filters, sharing buttons, related articles, pagination/load-more, Arabic date formatting, reading time, sources section, SEO-friendly article URLs, optimized images, fast loading.
-- Admin capabilities: CRUD articles, upload photos, categories, headlines/descriptions, authors, publish/draft, feature on homepage, manage breaking news and homepage content.
-- Fixed an earlier build issue: invalid Arabic-numeric literal in JSX; replaced Vite favicon with brand symbol; removed unused imports/vars to pass lint; production build passes.
+- Features: working search, category filters, sharing, related articles, pagination/load-more, Arabic date formatting, reading time, sources, SEO-friendly URLs, optimized images.
+- Admin capabilities: CRUD articles, photo upload, categories, authors, publish/draft, homepage featuring, breaking-news management.
+- **Editor management (implemented)**:
+  - Direct editor account creation in dashboard via email + name + password (min 6 chars) — no invite emails or email verification; accounts created pre-verified so editors log in immediately via "دخول التحرير".
+  - Permanent editor deletion via trash button wired to `remove-editor` edge function: removes auth record, profiles/editors table row, display name, and uploaded images; UI list refreshes instantly via `loadAdminData()`; deleted editors never reappear after refresh.
+  - Deleted editors' articles remain published unbylined to preserve archive.
+  - Server-side guards: cannot delete self or the super admin; deletion requires super-admin auth.
+  - Cloud functions `invite-editor` (now direct-create) and `remove-editor` are deployed.
+- Prior fixes: invalid Arabic-numeric literal in JSX replaced; Vite favicon swapped for brand symbol; unused imports removed; production build passes.
 
 ## Open questions & assumptions
 
-- Exact auth mechanism and DB/storage provider not yet specified by user — currently chosen to satisfy "real persistent" requirement with free-tier services.
+- Exact auth mechanism and DB/storage provider not yet specified by user — chosen to satisfy "real persistent" requirement with free-tier services (edge functions + auth + DB in use).
 - Deployment target TBD; must remain free-service compatible.
 - Sample article author names/categories are placeholder pending real contributor roster.
+- Editor roles/permissions granularity beyond admin-vs-editor not yet defined.
