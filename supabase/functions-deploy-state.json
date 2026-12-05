@@ -1,0 +1,13 @@
+{
+  "projectId": "73444465",
+  "functions": {
+    "invite-editor": {
+      "hasChanged": false,
+      "hash": "8e0bb7c561ecad934f3615dd7e4f27ca61e1ef680b3a32630864abcae914787d"
+    },
+    "remove-editor": {
+      "hasChanged": false,
+      "hash": "8165de1cbda815dddd5b3abb232335b434735e6920755cc3e2d80b00995637b0"
+    }
+  }
+}

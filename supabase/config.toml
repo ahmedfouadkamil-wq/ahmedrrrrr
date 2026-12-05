@@ -1,0 +1,7 @@
+[functions.invite-editor]
+verify_jwt = true
+entrypoint = "./functions/invite-editor/index.ts"
+
+[functions.remove-editor]
+verify_jwt = true
+entrypoint = "./functions/remove-editor/index.ts"
