@@ -45,11 +45,17 @@ export type Article = {
   is_featured: boolean;
   is_breaking: boolean;
   is_demo: boolean;
+  likes_count: number;
+  dislikes_count: number;
   approval_status: ApprovalStatus;
   created_by: string | null;
   created_at: string;
   updated_at: string;
 };
+
+export type ArticleReaction = 'like' | 'dislike';
+
+export type ReactionResult = { action: string; likes: number; dislikes: number; reaction: ArticleReaction };
 
 export type ArticleInput = Omit<Article, 'id' | 'created_by' | 'created_at' | 'updated_at'>;
 

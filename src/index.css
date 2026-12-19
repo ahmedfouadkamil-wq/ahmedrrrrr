@@ -390,6 +390,13 @@ img { display: block; max-width: 100%; }
 .article-admin-placeholder { width: 82px; height: 65px; flex: none; display: grid; place-items: center; background: var(--neutral-100); color: var(--neutral-500); }
 .side-story-fallback { width: 62px; height: 62px; flex: none; display: grid; place-items: center; background: var(--teal-900); color: rgba(255,255,255,.75); }
 .visual-fallback { min-height: 220px; border-radius: 4px; }
+.reaction-bar { display: flex; align-items: center; gap: 9px; margin-top: 27px; border-top: 1px solid var(--line); padding-top: 20px; }
+.reaction-bar button { display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; border: 1px solid var(--line); background: #fff; color: var(--teal-900); font-family: inherit; font-size: 13px; font-weight: 700; transition: .2s ease; }
+.reaction-bar button:hover { border-color: var(--orange-500); color: var(--orange-600); }
+.reaction-bar button.active { background: var(--teal-900); border-color: var(--teal-900); color: #fff; }
+.reaction-bar button.active.dislike { background: var(--error-600, #a43b38); border-color: var(--error-600, #a43b38); }
+.reaction-bar button:disabled { opacity: .6; cursor: wait; }
+.reaction-hint { color: var(--neutral-500); font-size: 11px; margin-right: auto; }
 .settings-form { display: flex; flex-direction: column; gap: 17px; padding: 17px 0 23px; border-bottom: 1px solid var(--line); }
 .settings-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .settings-fields label { display: flex; flex-direction: column; gap: 6px; }
