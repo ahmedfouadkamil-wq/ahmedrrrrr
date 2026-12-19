@@ -1,4 +1,4 @@
-import { ArrowUpLeft, Facebook, Instagram, Mail, Youtube } from 'lucide-react';
+import { ArrowUpLeft, Facebook, Instagram, Mail, Send, Twitter, Youtube, Music2, MessageCircle } from 'lucide-react';
 import { Brand } from '@/components/Brand';
 import type { SiteSettings } from '@/lib/types';
 
@@ -8,22 +8,33 @@ type FooterProps = {
 };
 
 export function Footer({ onNavigate, settings }: FooterProps) {
-  const instagram = settings?.instagram_url?.trim() || 'https://www.instagram.com';
-  const facebook = settings?.facebook_url?.trim() || 'https://www.facebook.com';
-  const email = settings?.contact_email?.trim() || 'hello@image-news.example';
+  const email = settings?.contact_email?.trim() || '';
+  const about = settings?.about_text?.trim();
+
+  const socials = [
+    { key: 'facebook', label: 'فيسبوك', href: settings?.facebook_url?.trim(), icon: <Facebook size={17} /> },
+    { key: 'instagram', label: 'إنستغرام', href: settings?.instagram_url?.trim(), icon: <Instagram size={17} /> },
+    { key: 'twitter', label: 'إكس (تويتر)', href: settings?.twitter_url?.trim(), icon: <Twitter size={17} /> },
+    { key: 'youtube', label: 'يوتيوب', href: settings?.youtube_url?.trim(), icon: <Youtube size={17} /> },
+    { key: 'telegram', label: 'تيليغرام', href: settings?.telegram_url?.trim(), icon: <Send size={17} /> },
+    { key: 'tiktok', label: 'تيك توك', href: settings?.tiktok_url?.trim(), icon: <Music2 size={17} /> },
+    { key: 'whatsapp', label: 'واتساب', href: settings?.whatsapp_url?.trim(), icon: <MessageCircle size={17} /> },
+  ].filter((social) => social.href);
 
   return (
     <footer className="site-footer">
       <div className="footer-grid container">
         <div className="footer-brand-column">
           <Brand />
-          <p>منصة طلابية مستقلة تحتفي بأقلام ومواهب طلبة الإعلام الرقمي في جامعة ديالى.</p>
-          <div className="social-links" aria-label="حسابات التواصل الاجتماعي">
-            <a href={facebook} target="_blank" rel="noreferrer" aria-label="فيسبوك"><Facebook size={17} /></a>
-            <a href={instagram} target="_blank" rel="noreferrer" aria-label="إنستغرام"><Instagram size={17} /></a>
-            <a href="https://www.youtube.com" target="_blank" rel="noreferrer" aria-label="يوتيوب"><Youtube size={17} /></a>
-            <a href={`mailto:${email}`} aria-label="البريد الإلكتروني"><Mail size={17} /></a>
-          </div>
+          <p>{about || 'منصة طلابية مستقلة تحتفي بأقلام ومواهب طلبة الإعلام الرقمي في جامعة ديالى.'}</p>
+          {socials.length > 0 && (
+            <div className="social-links" aria-label="حسابات التواصل الاجتماعي">
+              {socials.map((social) => (
+                <a key={social.key} href={social.href} target="_blank" rel="noreferrer" aria-label={social.label}>{social.icon}</a>
+              ))}
+              {email && <a href={`mailto:${email}`} aria-label="البريد الإلكتروني"><Mail size={17} /></a>}
+            </div>
+          )}
         </div>
         <div>
           <span className="footer-label">استكشف</span>
@@ -38,7 +49,7 @@ export function Footer({ onNavigate, settings }: FooterProps) {
           <span className="footer-label">لنتواصل</span>
           <div className="footer-contact">
             <p>جامعة ديالى — قسم الإعلام الرقمي</p>
-            <p dir="ltr">{email}</p>
+            {email && <p dir="ltr">{email}</p>}
             <p>ديالى، العراق</p>
           </div>
         </div>

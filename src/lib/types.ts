@@ -17,6 +17,12 @@ export type SiteSettings = {
   instagram_url: string;
   facebook_url: string;
   contact_email: string;
+  twitter_url: string;
+  youtube_url: string;
+  telegram_url: string;
+  tiktok_url: string;
+  whatsapp_url: string;
+  about_text: string;
   updated_by: string | null;
   updated_at: string;
 };

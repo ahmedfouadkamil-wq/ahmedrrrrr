@@ -132,8 +132,8 @@ export function HomePage({ category, searchQuery, onOpenArticle, onNavigate }: H
             </div>
             {featured && (
               <article className="featured-story">
-                <button className="featured-image-button" onClick={() => onOpenArticle(featured)}>
-                  <img src={featured.image_url} alt={featured.image_caption || featured.title} />
+                <button className="featured-image-button featured-image-empty" onClick={() => onOpenArticle(featured)}>
+                  {featured.image_url ? <img src={featured.image_url} alt={featured.image_caption || featured.title} /> : <span className="image-fallback-mark"><Sparkles size={30} /></span>}
                   <span className="image-overlay-label">قصة اليوم</span>
                 </button>
                 <div className="featured-copy">
@@ -149,7 +149,7 @@ export function HomePage({ category, searchQuery, onOpenArticle, onNavigate }: H
                 <button key={article.id} className={`side-story side-story-${index + 1}`} onClick={() => onOpenArticle(article)}>
                   <span className="side-story-number">٠{index + 2}</span>
                   <span className="side-story-copy"><small>{article.category}</small><strong>{article.title}</strong><span>{article.author_name}</span></span>
-                  <img src={article.image_url} alt="" />
+                  {article.image_url ? <img src={article.image_url} alt="" /> : <span className="side-story-fallback"><Sparkles size={16} /></span>}
                 </button>
               ))}
               <div className="side-quote"><span>“</span><p>الصحافة الجيدة لا ترفع صوتها، بل تجعل الحقيقة أوضح.</p><small>— مبدأ تحريري</small></div>
@@ -183,7 +183,7 @@ export function HomePage({ category, searchQuery, onOpenArticle, onNavigate }: H
             <div className="split-main">
               <SectionHeading eyebrow="مختارات بصرية" title="حين تتحدث الصورة" action="معرض الصور" onAction={() => onNavigate('/?category=الصورة الفوتوغرافية')} />
               <div className="visual-feature">
-                {articles[3] && <img src={articles[3].image_url} alt={articles[3].image_caption || articles[3].title} />}
+                {articles[3] && (articles[3].image_url ? <img src={articles[3].image_url} alt={articles[3].image_caption || articles[3].title} /> : <span className="image-fallback-mark visual-fallback"><Sparkles size={26} /></span>)}
                 <div><span className="section-eyebrow">مقال بصري</span><h3>{articles[3]?.title || 'مساحات من الضوء والظل'}</h3><button className="text-action" onClick={() => articles[3] && onOpenArticle(articles[3])}>اقرأ القصة <ArrowLeft size={16} /></button></div>
               </div>
             </div>

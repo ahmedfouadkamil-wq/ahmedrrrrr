@@ -25,8 +25,8 @@ export function ArticleCard({ article, onOpen, variant = 'standard' }: ArticleCa
 
   return (
     <article className={`article-card article-card-${variant}`}>
-      <button className="article-card-image-button" onClick={() => onOpen(article)} aria-label={`اقرأ: ${article.title}`}>
-        <img src={article.image_url} alt={article.image_caption || article.title} loading="lazy" />
+      <button className="article-card-image-button article-card-image-empty" onClick={() => onOpen(article)} aria-label={`اقرأ: ${article.title}`}>
+        {article.image_url ? <img src={article.image_url} alt={article.image_caption || article.title} loading="lazy" /> : <span className="image-fallback-mark"><ArrowUpLeft size={26} /></span>}
         {article.is_demo && <span className="demo-badge">تجريبي</span>}
       </button>
       <div className="article-card-body">
