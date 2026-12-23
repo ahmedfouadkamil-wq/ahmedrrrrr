@@ -1,6 +1,6 @@
-import { ArrowUpLeft, Clock3 } from 'lucide-react';
+import { ArrowUpLeft, Clock3, Eye } from 'lucide-react';
 import type { Article } from '@/lib/types';
-import { formatArabicDate } from '@/lib/format';
+import { formatArabicDate, formatCompactArabic } from '@/lib/format';
 
 type ArticleCardProps = {
   article: Article;
@@ -16,7 +16,7 @@ export function ArticleCard({ article, onOpen, variant = 'standard' }: ArticleCa
         <span className="minimal-story-copy">
           <small>{article.category}</small>
           <strong>{article.title}</strong>
-          <span><Clock3 size={13} /> {article.reading_time} دقائق قراءة</span>
+          <span><Clock3 size={13} /> {article.reading_time} دقائق قراءة · <Eye size={13} /> {formatCompactArabic(article.views_count ?? 0)}</span>
         </span>
         <ArrowUpLeft size={18} className="minimal-story-arrow" />
       </button>
@@ -35,7 +35,7 @@ export function ArticleCard({ article, onOpen, variant = 'standard' }: ArticleCa
         <p>{article.excerpt}</p>
         <div className="article-card-footer">
           <span>{article.author_name}</span>
-          <span className="reading-time"><Clock3 size={13} /> {article.reading_time} دقائق</span>
+          <span className="reading-time"><Clock3 size={13} /> {article.reading_time} دقائق · <Eye size={13} /> {formatCompactArabic(article.views_count ?? 0)}</span>
         </div>
       </div>
     </article>

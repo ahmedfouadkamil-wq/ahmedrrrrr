@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
+import { SeasonalLayer } from '@/components/SeasonalLayer';
 import { supabase } from '@/lib/supabase';
 import type { Article, Profile, SiteSettings } from '@/lib/types';
 import { AccessDeniedPage } from '@/pages/AccessDeniedPage';
@@ -106,10 +107,10 @@ function App() {
   if (path.startsWith('/article/')) {
     const slug = decodeURIComponent(path.replace('/article/', ''));
     const article = selectedArticle?.slug === slug ? selectedArticle : undefined;
-    return <><Header onNavigate={navigate} session={session} onSignOut={signOut} searchQuery="" /><ArticlePage slug={slug} initialArticle={article} onOpenArticle={openArticle} onNavigate={navigate} /><Footer onNavigate={navigate} settings={settings} /></>;
+    return <><Header onNavigate={navigate} session={session} onSignOut={signOut} searchQuery="" /><ArticlePage slug={slug} initialArticle={article} onOpenArticle={openArticle} onNavigate={navigate} /><Footer onNavigate={navigate} settings={settings} /><SeasonalLayer /></>;
   }
 
-  return <><Header onNavigate={navigate} session={session} onSignOut={signOut} searchQuery={url.searchParams.get('q') || ''} /><HomePage category={url.searchParams.get('category') || ''} searchQuery={url.searchParams.get('q') || ''} onOpenArticle={openArticle} onNavigate={navigate} /><Footer onNavigate={navigate} settings={settings} /></>;
+  return <><Header onNavigate={navigate} session={session} onSignOut={signOut} searchQuery={url.searchParams.get('q') || ''} /><HomePage category={url.searchParams.get('category') || ''} searchQuery={url.searchParams.get('q') || ''} onOpenArticle={openArticle} onNavigate={navigate} /><Footer onNavigate={navigate} settings={settings} /><SeasonalLayer /></>;
 }
 
 export default App;

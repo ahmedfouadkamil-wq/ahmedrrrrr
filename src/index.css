@@ -419,6 +419,44 @@ img { display: block; max-width: 100%; }
   .admin-workspace { grid-template-columns: 170px 1fr; }
 }
 
+.password-field { display: flex; align-items: center; flex: 1; min-width: 0; }
+.password-toggle { background: none; color: var(--neutral-500); display: grid; place-items: center; width: 30px; height: 30px; flex: none; transition: color .2s ease; }
+.password-toggle:hover { color: var(--orange-600); }
+
+.views-badge { color: var(--orange-600); font-weight: 700; }
+
+.skeleton { position: relative; overflow: hidden; background: var(--neutral-200); border-radius: 4px; }
+.skeleton::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(270deg, transparent, rgba(255,255,255,.65), transparent); animation: shimmer 1.4s infinite; }
+@keyframes shimmer { to { transform: translateX(100%); } }
+.hero-skeleton { height: 220px; }
+.featured-skeleton { height: 386px; }
+.side-skeleton { height: 106px; border-radius: 0; }
+.card-skeleton { height: 340px; border-radius: 6px; }
+
+.data-notice-retry { background: none; color: var(--teal-900); font-weight: 800; text-decoration: underline; padding: 0; margin-right: 8px; }
+
+.app-error-fallback { flex-direction: column; gap: 18px; text-align: center; color: var(--teal-900); }
+
+.seasonal-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 3; }
+.seasonal-layer button { position: absolute; top: 12px; left: 12px; pointer-events: auto; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(0,43,43,.78); color: #fff; backdrop-filter: blur(4px); transition: background .2s ease; }
+.seasonal-layer button:hover { background: var(--orange-500); }
+.season-piece { position: absolute; top: -6vh; will-change: transform; animation: seasonal-fall linear infinite; }
+.season-piece.winter { color: rgba(255,255,255,.85); }
+.season-piece.spring { color: rgba(35,116,92,.55); }
+.season-piece.summer { color: rgba(217,121,77,.5); }
+.season-piece.autumn { color: rgba(141,62,37,.5); }
+@keyframes seasonal-fall {
+  0% { transform: translate3d(0, -6vh, 0) rotate(0deg); }
+  100% { transform: translate3d(var(--drift, 0px), 106vh, 0) rotate(660deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .season-piece { display: none; }
+  .skeleton::after { animation: none; }
+  .featured-image-button img, .article-card-image-button img { transition: none; }
+  html { scroll-behavior: auto; }
+}
+
 @media (max-width: 720px) {
   .container, .header-container, .admin-container { width: calc(100% - 32px); }
   .header-topline-inner { min-height: 30px; }

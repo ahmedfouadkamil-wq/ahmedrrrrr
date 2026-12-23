@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
-import { BarChart3, BookOpen, Check, CheckCircle2, FilePlus2, LogOut, Mail, Pencil, Plus, Save, Send, Settings, ShieldCheck, Trash2, Upload, UserPlus, Users, X } from 'lucide-react';
+import { BarChart3, BookOpen, Check, CheckCircle2, Eye, EyeOff, FilePlus2, LogOut, Mail, Pencil, Plus, Save, Send, Settings, ShieldCheck, Trash2, Upload, UserPlus, Users, X } from 'lucide-react';
 import type { Session } from '@supabase/supabase-js';
 import { Brand } from '@/components/Brand';
-import { formatArabicDate, makeSlug } from '@/lib/format';
+import { formatArabicDate, formatCompactArabic, makeSlug } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
+import { withTimeout } from '@/lib/fetchWithTimeout';
 import type { Article, ArticleInput, ApprovalStatus, Author, NewsletterSubscriber, Profile, SiteSettings } from '@/lib/types';
 
 type AdminPageProps = {
@@ -25,7 +26,7 @@ const approvalLabels: Record<ApprovalStatus, string> = {
 };
 
 const emptyArticle = (): ArticleInput => ({
-  slug: '', title: '', excerpt: '', content: '', category: categories[0], author_name: 'فريق الصورة والخبر', author_bio: '', image_url: '', image_caption: '', source: 'مادة تحريرية تجريبية — لا تمثل خبرًا موثقًا', reading_time: 5, published_at: new Date().toISOString(), is_published: false, is_featured: false, is_breaking: false, is_demo: true, approval_status: 'draft',
+  slug: '', title: '', excerpt: '', content: '', category: categories[0], author_name: 'فريق الصورة والخبر', author_bio: '', image_url: '', image_caption: '', source: 'مادة تحريرية تجريبية — لا تمثل خبرًا موثقًا', reading_time: 5, published_at: new Date().toISOString(), is_published: false, is_featured: false, is_breaking: false, is_demo: true, likes_count: 0, dislikes_count: 0, views_count: 0, approval_status: 'draft',
 });
 
 // Publish flags are never written directly: moderation goes through server-side RPCs.
@@ -46,6 +47,7 @@ export function AdminPage({ session, profile, onSignOut, onNavigate }: AdminPage
   const [, setSettings] = useState<SiteSettings | null>(null);
   const [settingsForm, setSettingsForm] = useState({ instagram_url: '', facebook_url: '', contact_email: '', twitter_url: '', youtube_url: '', telegram_url: '', tiktok_url: '', whatsapp_url: '', about_text: '' });
   const [inviteForm, setInviteForm] = useState({ email: '', displayName: '', password: '' });
+  const [showInvitePassword, setShowInvitePassword] = useState(false);
   const [form, setForm] = useState<ArticleInput>(emptyArticle());
   const [formApproval, setFormApproval] = useState<ApprovalStatus>('draft');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -61,29 +63,34 @@ export function AdminPage({ session, profile, onSignOut, onNavigate }: AdminPage
 
   const loadAdminData = async () => {
     setLoading(true);
-    const [articleResult, authorResult, subscriberResult, profileResult, settingsResult] = await Promise.all([
-      supabase.from('articles').select('*').order('created_at', { ascending: false }),
-      isSuperAdmin ? supabase.from('authors').select('*').order('created_at', { ascending: false }) : Promise.resolve({ data: [], error: null }),
-      isSuperAdmin ? supabase.from('newsletter_subscribers').select('*').order('created_at', { ascending: false }) : Promise.resolve({ data: [], error: null }),
-      isSuperAdmin ? supabase.from('profiles').select('*').order('created_at', { ascending: false }) : Promise.resolve({ data: [], error: null }),
-      isSuperAdmin ? supabase.from('site_settings').select('*').eq('id', true).maybeSingle() : Promise.resolve({ data: null, error: null }),
-    ]);
-    if (articleResult.error || authorResult.error || subscriberResult.error || profileResult.error || settingsResult.error) {
-      console.error('admin data load failed', { articleResult, authorResult, subscriberResult, profileResult, settingsResult });
-      setError('تعذر تحميل بعض بيانات لوحة التحرير. حاول تحديث الصفحة.');
-    } else {
-      setArticles((articleResult.data as Article[]) || []);
-      if (isSuperAdmin) {
-        setAuthors((authorResult.data as Author[]) || []);
-        setSubscribers((subscriberResult.data as NewsletterSubscriber[]) || []);
-        setProfiles((profileResult.data as Profile[]) || []);
-        if (settingsResult.data) {
-          const loaded = settingsResult.data as SiteSettings;
-          setSettings(loaded);
-          setSettingsForm({ instagram_url: loaded.instagram_url || '', facebook_url: loaded.facebook_url || '', contact_email: loaded.contact_email || '', twitter_url: loaded.twitter_url || '', youtube_url: loaded.youtube_url || '', telegram_url: loaded.telegram_url || '', tiktok_url: loaded.tiktok_url || '', whatsapp_url: loaded.whatsapp_url || '', about_text: loaded.about_text || '' });
+    try {
+      const [articleResult, authorResult, subscriberResult, profileResult, settingsResult] = await Promise.all([
+        withTimeout(supabase.from('articles').select('*').order('created_at', { ascending: false })),
+        isSuperAdmin ? withTimeout(supabase.from('authors').select('*').order('created_at', { ascending: false })) : Promise.resolve({ data: [], error: null }),
+        isSuperAdmin ? withTimeout(supabase.from('newsletter_subscribers').select('*').order('created_at', { ascending: false })) : Promise.resolve({ data: [], error: null }),
+        isSuperAdmin ? withTimeout(supabase.from('profiles').select('*').order('created_at', { ascending: false })) : Promise.resolve({ data: [], error: null }),
+        isSuperAdmin ? withTimeout(supabase.from('site_settings').select('*').eq('id', true).maybeSingle()) : Promise.resolve({ data: null, error: null }),
+      ]);
+      if (articleResult.error || authorResult.error || subscriberResult.error || profileResult.error || settingsResult.error) {
+        console.error('admin data load failed', { articleResult, authorResult, subscriberResult, profileResult, settingsResult });
+        setError('تعذر تحميل بعض بيانات لوحة التحرير. حاول تحديث الصفحة.');
+      } else {
+        setArticles((articleResult.data as Article[]) || []);
+        if (isSuperAdmin) {
+          setAuthors((authorResult.data as Author[]) || []);
+          setSubscribers((subscriberResult.data as NewsletterSubscriber[]) || []);
+          setProfiles((profileResult.data as Profile[]) || []);
+          if (settingsResult.data) {
+            const loaded = settingsResult.data as SiteSettings;
+            setSettings(loaded);
+            setSettingsForm({ instagram_url: loaded.instagram_url || '', facebook_url: loaded.facebook_url || '', contact_email: loaded.contact_email || '', twitter_url: loaded.twitter_url || '', youtube_url: loaded.youtube_url || '', telegram_url: loaded.telegram_url || '', tiktok_url: loaded.tiktok_url || '', whatsapp_url: loaded.whatsapp_url || '', about_text: loaded.about_text || '' });
+          }
         }
+        setError('');
       }
-      setError('');
+    } catch (loadCause) {
+      console.error('admin data load failed', loadCause);
+      setError('انقطع الاتصال أثناء تحميل البيانات. تحقق من الشبكة وحاول مجددًا.');
     }
     setLoading(false);
   };
@@ -127,6 +134,9 @@ export function AdminPage({ session, profile, onSignOut, onNavigate }: AdminPage
       is_featured: article.is_featured,
       is_breaking: article.is_breaking,
       is_demo: article.is_demo,
+      likes_count: article.likes_count,
+      dislikes_count: article.dislikes_count,
+      views_count: article.views_count,
       approval_status: article.approval_status,
     };
     setEditingId(article.id);
@@ -387,7 +397,7 @@ export function AdminPage({ session, profile, onSignOut, onNavigate }: AdminPage
                         {article.is_featured && <span className="status-pill status-featured">واجهة</span>}
                       </div>
                       <strong>{article.title}</strong>
-                      <span>{article.category} · {formatArabicDate(article.published_at)}</span>
+                      <span>{article.category} · {formatArabicDate(article.published_at)} · <Eye size={12} style={{ verticalAlign: '-2px' }} /> {formatCompactArabic(article.views_count ?? 0)} قراءة</span>
                     </div>
                     <div className="article-row-actions">
                       {isSuperAdmin && <>
@@ -406,7 +416,7 @@ export function AdminPage({ session, profile, onSignOut, onNavigate }: AdminPage
                 );
               })}</div>
             </>}
-            {isSuperAdmin && tab === 'editors' && <div className="management-panel"><div className="admin-content-heading"><div><span className="section-eyebrow">فريق غرفة التحرير</span><h2>إدارة المحررين</h2></div></div><form className="author-form invite-form" onSubmit={createEditor}><input type="email" required dir="ltr" value={inviteForm.email} onChange={(event) => setInviteForm({ ...inviteForm, email: event.target.value })} placeholder="email@example.com" /><input required value={inviteForm.displayName} onChange={(event) => setInviteForm({ ...inviteForm, displayName: event.target.value })} placeholder="اسم المحرر" /><input type="password" required minLength={6} dir="ltr" value={inviteForm.password} onChange={(event) => setInviteForm({ ...inviteForm, password: event.target.value })} placeholder="كلمة المرور (٦ أحرف على الأقل)" /><button className="solid-button" disabled={inviting}><UserPlus size={16} /> {inviting ? 'جارٍ الإنشاء...' : 'إنشاء حساب المحرر'}</button></form><p className="panel-hint">يُنشأ الحساب فورًا بكلمة المرور المحددة، دون بريد دعوة أو تأكيد، ويمكن للمحرر الدخول مباشرة بعد الإنشاء.</p><div className="editor-access-list">{profiles.map((row) => (
+            {isSuperAdmin && tab === 'editors' && <div className="management-panel"><div className="admin-content-heading"><div><span className="section-eyebrow">فريق غرفة التحرير</span><h2>إدارة المحررين</h2></div></div><form className="author-form invite-form" onSubmit={createEditor}><input type="email" required dir="ltr" value={inviteForm.email} onChange={(event) => setInviteForm({ ...inviteForm, email: event.target.value })} placeholder="email@example.com" /><input required value={inviteForm.displayName} onChange={(event) => setInviteForm({ ...inviteForm, displayName: event.target.value })} placeholder="اسم المحرر" /><div className="password-field"><input type={showInvitePassword ? 'text' : 'password'} required minLength={6} dir="ltr" value={inviteForm.password} onChange={(event) => setInviteForm({ ...inviteForm, password: event.target.value })} placeholder="كلمة المرور (٦ أحرف على الأقل)" autoComplete="new-password" /><button type="button" className="password-toggle" onClick={() => setShowInvitePassword((visible) => !visible)} aria-label={showInvitePassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}>{showInvitePassword ? <EyeOff size={16} /> : <Eye size={16} />}</button></div><button className="solid-button" disabled={inviting}><UserPlus size={16} /> {inviting ? 'جارٍ الإنشاء...' : 'إنشاء حساب المحرر'}</button></form><p className="panel-hint">يُنشأ الحساب فورًا بكلمة المرور المحددة، دون بريد دعوة أو تأكيد، ويمكن للمحرر الدخول مباشرة بعد الإنشاء.</p><div className="editor-access-list">{profiles.map((row) => (
               <div className="editor-access-row" key={row.id}>
                 <div className="editor-access-copy">
                   <strong>{row.display_name}</strong>

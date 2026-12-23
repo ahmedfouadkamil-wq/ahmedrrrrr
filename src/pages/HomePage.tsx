@@ -4,6 +4,7 @@ import { ArticleCard } from '@/components/ArticleCard';
 import { SectionHeading } from '@/components/SectionHeading';
 import { demoArticles } from '@/lib/demoData';
 import { supabase } from '@/lib/supabase';
+import { withTimeout } from '@/lib/fetchWithTimeout';
 import { formatArabicDate } from '@/lib/format';
 import type { Article } from '@/lib/types';
 
@@ -27,28 +28,36 @@ export function HomePage({ category, searchQuery, onOpenArticle, onNavigate }: H
   const [email, setEmail] = useState('');
   const [newsletterMessage, setNewsletterMessage] = useState('');
   const [newsletterLoading, setNewsletterLoading] = useState(false);
+  const [reloadTick, setReloadTick] = useState(0);
 
   useEffect(() => {
     let active = true;
     const loadArticles = async () => {
       setLoading(true);
       setLoadError(false);
-      const { data, error } = await supabase.from('articles').select('*').eq('is_published', true).order('published_at', { ascending: false });
-      if (!active) return;
-      if (error) {
-        console.error('articles load failed', error);
+      try {
+        const { data, error } = await withTimeout(supabase.from('articles').select('*').eq('is_published', true).order('published_at', { ascending: false }));
+        if (!active) return;
+        if (error) {
+          console.error('articles load failed', error);
+          setArticles(demoArticles);
+          setLoadError(true);
+        } else {
+          setArticles((data as Article[]) || []);
+        }
+      } catch (loadCause) {
+        if (!active) return;
+        console.error('articles load failed', loadCause);
         setArticles(demoArticles);
         setLoadError(true);
-      } else {
-        setArticles((data as Article[]) || []);
       }
-      setLoading(false);
+      if (active) setLoading(false);
     };
     void loadArticles();
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadTick]);
 
   const filteredArticles = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLocaleLowerCase('ar');
@@ -71,28 +80,42 @@ export function HomePage({ category, searchQuery, onOpenArticle, onNavigate }: H
     if (!email.trim()) return;
     setNewsletterLoading(true);
     setNewsletterMessage('');
-    const { error } = await supabase.from('newsletter_subscribers').insert({ email: email.trim().toLowerCase() });
-    if (error) {
-      if (error.code === '23505') {
-        setNewsletterMessage('هذا البريد مسجل بالفعل ضمن قائمة النشرة.');
+    try {
+      const { error } = await withTimeout(supabase.from('newsletter_subscribers').insert({ email: email.trim().toLowerCase() }));
+      if (error) {
+        if (error.code === '23505') {
+          setNewsletterMessage('هذا البريد مسجل بالفعل ضمن قائمة النشرة.');
+        } else {
+          console.error('newsletter subscribe failed', error);
+          setNewsletterMessage('تعذر إتمام الاشتراك الآن. حاول مرة أخرى.');
+        }
       } else {
-        console.error('newsletter subscribe failed', error);
-        setNewsletterMessage('تعذر إتمام الاشتراك الآن. حاول مرة أخرى.');
+        setNewsletterMessage('تم الاشتراك بنجاح. سنرسل لك أهم القصص بهدوء ووضوح.');
+        setEmail('');
       }
-    } else {
-      setNewsletterMessage('تم الاشتراك بنجاح. سنرسل لك أهم القصص بهدوء ووضوح.');
-      setEmail('');
+    } catch (subscribeCause) {
+      console.error('newsletter subscribe failed', subscribeCause);
+      setNewsletterMessage('تعذر إتمام الاشتراك الآن. حاول مرة أخرى.');
     }
     setNewsletterLoading(false);
   };
 
   if (loading) {
-    return <main className="page-main"><div className="loading-state"><span className="loading-spinner" /> يجري تجهيز غرفة الأخبار...</div></main>;
+    return (
+      <main className="page-main">
+        <section className="container hero-section" aria-hidden="true">
+          <div className="skeleton hero-skeleton" />
+          <div className="skeleton featured-skeleton" />
+          <div className="hero-side-column"><div className="skeleton side-skeleton" /><div className="skeleton side-skeleton" /></div>
+        </section>
+        <section className="container content-section"><div className="article-grid article-grid-three"><div className="skeleton card-skeleton" /><div className="skeleton card-skeleton" /><div className="skeleton card-skeleton" /></div></section>
+      </main>
+    );
   }
 
   return (
     <main className="page-main">
-      {loadError && <div className="container data-notice">نعرض المحتوى التجريبي حاليًا. سيظهر المحتوى المحفوظ بمجرد عودة الاتصال.</div>}
+      {loadError && <div className="container data-notice">نعرض المحتوى التجريبي حاليًا، ولم نتمكن من تحميل المحتوى المحفوظ. <button className="data-notice-retry" onClick={() => setReloadTick((tick) => tick + 1)} disabled={loading}>إعادة المحاولة</button></div>}
       <section className="ticker-wrap">
         <div className="container ticker">
           <span className="ticker-label"><Sparkles size={14} /> عاجل</span>

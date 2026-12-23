@@ -11,3 +11,9 @@ export const makeSlug = (value: string) =>
     .replace(/[^\u0600-\u06FF\w\s-]/g, '')
     .replace(/[\s_]+/g, '-')
     .replace(/-+/g, '-');
+
+export const formatCompactArabic = (value: number) => {
+  if (!Number.isFinite(value) || value < 0) return '٠';
+  if (value < 1000) return value.toLocaleString('ar-IQ');
+  return new Intl.NumberFormat('ar-IQ', { notation: 'compact', maximumFractionDigits: 1 }).format(value);
+};
